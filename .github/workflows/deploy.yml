@@ -3,11 +3,27 @@ name: Build and Deploy
 on:
   push:
     branches:
+      - dev
       - main
+    paths-ignore:
+      - 'README.md'
+      - 'CHANGELOG.md'
+      - 'readme/**'
+  pull_request:
+    branches:
+      - main
+    paths-ignore:
+      - 'README.md'
+      - 'CHANGELOG.md'
+      - 'readme/**'
   workflow_dispatch:
 
 permissions:
   contents: write
+
+concurrency:
+  group: zashboard-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   build-and-deploy:
@@ -30,6 +46,7 @@ jobs:
           printf '%s\n' "$GITHUB_SHA" > dist/source-commit.txt
 
       - name: Deploy gh-pages
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
