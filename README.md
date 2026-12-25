@@ -5,18 +5,17 @@
   <img src="./readme/mobile.png" height="300">
 </p>
 
-专为 **`sing-box`** 定制的独立 Web 面板分支，基于 [Zephyruso/zashboard](https://github.com/Zephyruso/zashboard) `v3.30.0`（上游已归档）拆离并重新聚焦，同时支持 **混合模式（Clash API + 原生 gRPC）**、**单 Clash API** 与 **单原生 gRPC** 三种连接模式。
+面向 `sing-box` 本地管理接口的轻量级静态 Web 控制面板分支，基于 [Zephyruso/zashboard](https://github.com/Zephyruso/zashboard) `v3.30.0`（上游已归档）拆离并重新聚焦，同时支持 **混合模式（Clash API + 原生 gRPC）**、**单 Clash API** 与 **单原生 gRPC** 三种连接模式。
 
 > **重要说明（使用前必读）**
-> - **三项目配套联动**：本项目与 [luci-app-proxylab](https://github.com/shwhy1998/luci-app-proxylab)、[luci-app-dnslab](https://github.com/shwhy1998/luci-app-dnslab) 存在一定程度的联动设计，**强烈建议三者搭配使用**；单独拆开使用不保证可用性，**拆开使用遇到的问题请勿提交 Issue，不会处理**。
-> - **低调使用声明**：请低调自用，勿在视频平台、公众号、论坛等渠道二次分发或推广。作者高强度冲浪，如在维护期间发现有大规模传播情况，将直接改为私有仓库，并不再提供后续维护。
-> - **专一聚焦**：本仓库仅面向 `sing-box`，已移除 Mihomo / Honk / dae / FakeIP / DNS 诊断 / Clash Provider 等无关功能与按钮。保留原项目 MIT 许可证与作者署名。
+> - **三项目配套联动**：本项目与 [luci-app-proxylab](https://github.com/shwhy1998/luci-app-proxylab)、[luci-app-dnslab](https://github.com/shwhy1998/luci-app-dnslab) 存在配套联动设计，建议搭配使用；单独部署时需自行保证后端接口与配置兼容，独立拆分场景不在维护与 Issue 受理范围内。
+> - **专一聚焦**：本仓库仅面向 `sing-box`，已移除 Mihomo / Honk / dae / FakeIP / DNS 诊断 / Clash Provider 等无关功能与按钮，完整保留原项目 MIT 许可证与原作者署名。
 
 ## 适用人群与劝退说明（不是所有人都适合）
 
 本分支是针对 `sing-box` 做了大量减法的专用面板，以下情况请直接选用其他面板：
 
-- **仅支持 `sing-box` 内核**：Mihomo / Clash Meta / Honk / dae 等内核的相关接口、代理集合（Provider）、FakeIP 与 DNS 查询页已全部删除，非 `sing-box` 用户完全不可用。
+- **仅支持 `sing-box` 内核**：Mihomo / Clash Meta / Honk / dae 等内核的相关接口、外部策略集合（Provider）、FakeIP 与 DNS 查询页已全部删除，非 `sing-box` 用户完全不可用。
 - **仅保留简体中文与英文**：其他多语言包已移除。
 - **混合模式需要双接口配合**：推荐的混合模式（双状态点实时同步）要求 `sing-box` 同时开启 Clash API（默认 `9090`）与原生 gRPC API（默认 `9091`）并放行跨端口 CORS；搭配 `luci-app-proxylab` 可开箱即用，自建配置需自行补齐。
 
@@ -67,11 +66,20 @@ ProxyLab 从面板根路径打开已保存的混合后端。使用 HTTPS 时，�
 - `grpcSecret`: 混合模式的原生 gRPC API 密钥，ProxyLab 默认与 `secret` 一致
 - `label`: 可选后端备注标签
 
+## 合规与免责声明
+
+- 本项目仅为纯静态前端监控与控制界面，**不包含任何网络后端内核、服务器节点、订阅链接或访问教程**。
+- 仅限家庭局域网本地管理、前端技术学习与合法授权网络环境测试，使用者须严格遵守中华人民共和国及所在国家/地区法律法规，严禁用于任何违法违规用途，一切责任由使用者自行承担。
+
 ## 鸣谢
 
-- [Zephyruso/zashboard](https://github.com/Zephyruso/zashboard) — 本项目基于 `v3.30.0` 分支定制，衷心感谢原作者及所有上游贡献者
-- [SagerNet/sing-box](https://github.com/SagerNet/sing-box) — 通用代理内核与原生 gRPC / Clash API 支持
-- Vue 3、Vite、Tailwind CSS、daisyUI、Heroicons 等优秀前端开源生态
+- [Zephyruso/zashboard](https://github.com/Zephyruso/zashboard) — 本项目基于 `v3.30.0` 分支定制（MIT），完整保留原作者 `Zephyruso` 版权与许可证，衷心感谢原作者及所有上游贡献者
+- [SagerNet/sing-box](https://github.com/SagerNet/sing-box) — 本地网络服务核心（GNU GPL-3.0-or-later），提供本地 gRPC / Clash API 协议定义
+- 前端开源生态：Vue 3、Vite、Tailwind CSS、daisyUI、Heroicons、TanStack Table/Virtual、Three.js（MIT），以及 ConnectRPC / `@bufbuild/protobuf`、ECharts（Apache-2.0）
+
+> **上游协议文件说明与非隶属声明**
+> - `vendor/sing-box/daemon/started_service.proto` 源自 [SagerNet/sing-box](https://github.com/SagerNet/sing-box)（`Copyright (C) 2022 by nekohasekai`，GNU GPL-3.0-or-later），仅作 gRPC-Web 协议接口定义参考，继续受其原始上游许可证与版权条款约束。
+> - 本项目为独立衍生前端，与 Zephyruso、SagerNet / sing-box 等上游项目或组织无任何官方隶属、合作或背书关系。
 
 ## 许可证
 
