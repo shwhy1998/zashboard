@@ -1,10 +1,13 @@
 # Changelog
 
-## 待发布
+## sing-box Edition (2026-12-25)
 
-- 测速通知显示代理组配置的 24px 自定义图标，并在浏览器支持时移除组名前的重复 emoji。
-- 发布工作流检查面板入口文件，并随 `gh-pages` 发布 `source-commit.txt`，供 ProxyLab 核对面板来源。
-- 更新混合模式直连示例，使用面板根路径并列出两个 API 的密钥参数。
+### 新增
+- **URL `logLevel` 参数联动与地址栏清理**：支持通过 URL `logLevel` 参数初始化/同步日志级别（自动将 `warn` 归一化为 `warning`，且在后端返回 `configs['log-level']` 时仍以运行中核心为准）；自动清理地址栏中的 `protocol` / `http` / `https` / `logLevel` 及鉴权参数。
+
+### 修改
+- **CI 校验与发布流加固**：补齐 `dev` / PR 校验构建与并发保护（仅 `main` 触发 `gh-pages` 部署）；测速通知显示 24px 自定义图标并去重前缀 emoji；发布流附带 `source-commit.txt` 供 ProxyLab 校验面板来源。
+- **混合模式文档更新**：更新混合模式直连示例，使用面板根路径并列出两个 API 的密钥参数。
 
 ## sing-box Edition (2026-12-20)
 
