@@ -1,12 +1,12 @@
+import ipaddr from 'ipaddr.js'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import test from 'node:test'
-import ipaddr from 'ipaddr.js'
 import ts from 'typescript'
 
 const root = process.cwd()
-const readSrc = (rel) => readFileSync(resolve(root, rel), 'utf8')
+const readSrc = (rel) => readFileSync(resolve(root, rel), 'utf8').replace(/\r\n/g, '\n')
 
 function loadTs(rel, dependencies = {}) {
   const { outputText } = ts.transpileModule(readSrc(rel), {
@@ -105,7 +105,10 @@ test('singboxClashCaps disables unsupported Mihomo/Honk/silent features and keep
 
 test('regression guards: no 404 releases check, unified timeout, DNS flush toggle, and focus sync', () => {
   const versionSrc = readSrc('src/assembly/version.ts')
-  assert.ok(!versionSrc.includes('/releases/latest'), 'checkUIUpdate must not query 404 /releases/latest')
+  assert.ok(
+    !versionSrc.includes('/releases/latest'),
+    'checkUIUpdate must not query 404 /releases/latest',
+  )
 
   const latencySrc = readSrc('src/assembly/proxies/latency.ts')
   assert.ok(!latencySrc.includes('Math.min(2000'), 'must not cap single-node timeout to 2000ms')
@@ -113,13 +116,22 @@ test('regression guards: no 404 releases check, unified timeout, DNS flush toggl
   assert.ok(latencySrc.includes('getSpeedtestTimeout'), 'must use unified getSpeedtestTimeout')
 
   const actionsSrc = readSrc('src/assembly/proxies/actions.ts')
-  assert.ok(actionsSrc.includes('flushDNSCacheOnProxySwitch'), 'select handler must support optional DNS flush')
+  assert.ok(
+    actionsSrc.includes('flushDNSCacheOnProxySwitch'),
+    'select handler must support optional DNS flush',
+  )
 
   const homeSrc = readSrc('src/views/HomePage.vue')
-  assert.ok(homeSrc.includes('syncBackendState'), 'HomePage visibility handler must call syncBackendState')
+  assert.ok(
+    homeSrc.includes('syncBackendState'),
+    'HomePage visibility handler must call syncBackendState',
+  )
 
   const tableSrc = readSrc('src/components/connections/ConnectionTable.vue')
-  assert.ok(tableSrc.includes('ConnectionRule'), 'ConnectionTable must render Rule column via ConnectionRule')
+  assert.ok(
+    tableSrc.includes('ConnectionRule'),
+    'ConnectionTable must render Rule column via ConnectionRule',
+  )
 })
 
 test('dead Mihomo, Honk, Smart, Provider, FakeIP, and DNSQuery APIs remain removed', () => {
@@ -182,10 +194,7 @@ test('formatConnectionRuleDisplay folds >2 conditions, balances outer parens, an
     formatConnectionRuleDisplay('(a && b && c) => route(🎯 Direct)'),
     '(a && b (+1)) => route(🎯 Direct)',
   )
-  assert.equal(
-    formatConnectionRuleDisplay('!(a && b && c) => reject'),
-    '!(a && b (+1)) => reject',
-  )
+  assert.equal(formatConnectionRuleDisplay('!(a && b && c) => reject'), '!(a && b (+1)) => reject')
   assert.equal(
     formatConnectionRuleDisplay('((a && b) || c || d) => route(Proxy)'),
     '((a && b) (+2)) => route(Proxy)',
@@ -324,11 +333,17 @@ test('settings import filters to config/ strings and handles invalid payloads sa
   try {
     const ls = createLocalStorage()
     defineGlobal('localStorage', ls)
-    defineGlobal('window', { matchMedia: () => ({ matches: false }), location: { protocol: 'http:' } })
+    defineGlobal('window', {
+      matchMedia: () => ({ matches: false }),
+      location: { protocol: 'http:' },
+    })
     defineGlobal('navigator', { standalone: false })
 
     const utilsMod = loadTs('src/helper/utils.ts', {
-      '@/constant': { MIN_PROXY_CARD_WIDTH: { LARGE: 150, SMALL: 100 }, PROXY_CARD_SIZE: { LARGE: 'large' } },
+      '@/constant': {
+        MIN_PROXY_CARD_WIDTH: { LARGE: 150, SMALL: 100 },
+        PROXY_CARD_SIZE: { LARGE: 'large' },
+      },
       '@vueuse/core': { useMediaQuery: () => ({ value: false }) },
       dayjs: Object.assign(() => ({ fromNow: () => '' }), {
         duration: () => ({ format: () => '00:00:00' }),
@@ -353,7 +368,11 @@ test('settings import filters to config/ strings and handles invalid payloads sa
     const notifications = []
     const applied = []
     let reloads = 0
-    defineGlobal('location', { reload: () => { reloads += 1 } })
+    defineGlobal('location', {
+      reload: () => {
+        reloads += 1
+      },
+    })
 
     const ref = (value) => ({ value })
     const autoImportMod = loadTs('src/helper/auto-import-settings.ts', {
@@ -429,7 +448,9 @@ test('settings import filters to config/ strings and handles invalid payloads sa
     'handlerJsonUpload must wrap JSON.parse in try/catch',
   )
   assert.ok(
-    /if\s*\(!settings \|\| typeof settings !== 'object' \|\| Array\.isArray\(settings\)\)/.test(block),
+    /if\s*\(!settings \|\| typeof settings !== 'object' \|\| Array\.isArray\(settings\)\)/.test(
+      block,
+    ),
     'handlerJsonUpload must reject non-objects and arrays',
   )
   assert.ok(block.includes("content: 'importFailed'"), 'handlerJsonUpload must notify importFailed')
@@ -509,4 +530,130 @@ test('router beforeEach returns redirect location instead of calling router.push
     'beforeEach must return setup route with query',
   )
   assert.ok(!block.includes('router.push('), 'beforeEach must not call router.push(')
+})
+
+test('URL logLevel and protocol parameters are consumed and stripped cleanly', () => {
+  const savedWindow = Object.getOwnPropertyDescriptor(globalThis, 'window')
+  const savedLocation = Object.getOwnPropertyDescriptor(globalThis, 'location')
+  const savedHistory = Object.getOwnPropertyDescriptor(globalThis, 'history')
+
+  const defineGlobal = (key, value) => {
+    Object.defineProperty(globalThis, key, { value, configurable: true, writable: true })
+  }
+  const restoreGlobal = (key, descriptor) => {
+    if (descriptor) Object.defineProperty(globalThis, key, descriptor)
+    else delete globalThis[key]
+  }
+
+  try {
+    let currentHref =
+      'http://192.168.18.1:9090/ui/#/?type=hybrid&protocol=http&hostname=192.168.18.1&port=9090&logLevel=warn&keep=1'
+    const syncLocation = (href) => {
+      currentHref = String(href)
+      const u = new URL(currentHref)
+      defineGlobal('location', {
+        href: u.href,
+        search: u.search,
+        hash: u.hash,
+        protocol: u.protocol,
+        hostname: u.hostname,
+        port: u.port,
+      })
+      defineGlobal('window', {
+        matchMedia: () => ({ matches: false }),
+        location: globalThis.location,
+      })
+    }
+    syncLocation(currentHref)
+    defineGlobal('history', {
+      state: null,
+      replaceState: (_state, _title, url) => syncLocation(url),
+    })
+
+    const utilsMod = loadTs('src/helper/utils.ts', {
+      '@/constant': {
+        MIN_PROXY_CARD_WIDTH: { LARGE: 150, SMALL: 100 },
+        PROXY_CARD_SIZE: { LARGE: 'large' },
+      },
+      '@vueuse/core': { useMediaQuery: () => ({ value: false }) },
+      dayjs: Object.assign(() => ({ fromNow: () => '' }), {
+        duration: () => ({ format: () => '00:00:00' }),
+      }),
+      'pretty-bytes': () => '0 B',
+    })
+
+    assert.equal(utilsMod.consumeLogLevelFromUrl(), 'warn')
+    assert.ok(!currentHref.includes('logLevel='), 'consumeLogLevelFromUrl must strip logLevel')
+    assert.ok(currentHref.includes('hostname=192.168.18.1'), 'must preserve other params')
+    assert.ok(currentHref.includes('keep=1'), 'must preserve unrelated params')
+
+    // getBackendFromUrl strips protocol, http, https, logLevel, secret, grpcSecret, hostname, port, grpcPort, type
+    syncLocation(
+      'http://192.168.18.1:9090/ui/#/?type=hybrid&protocol=https&http=true&https=true&logLevel=debug&secret=s1&grpcSecret=s2&hostname=192.168.18.1&port=9090&grpcPort=9091&keep=1',
+    )
+    const backend = utilsMod.getBackendFromUrl()
+    assert.equal(backend.type, 'hybrid')
+    assert.equal(backend.protocol, 'https')
+    assert.equal(backend.host, '192.168.18.1')
+    assert.equal(backend.port, '9090')
+    assert.equal(backend.grpcPort, '9091')
+    for (const stripped of [
+      'protocol=',
+      'http=',
+      'https=',
+      'logLevel=',
+      'secret=',
+      'grpcSecret=',
+      'hostname=',
+      'port=',
+      'grpcPort=',
+      'type=',
+    ]) {
+      assert.ok(!currentHref.includes(stripped), `getBackendFromUrl must strip ${stripped}`)
+    }
+    assert.ok(currentHref.includes('keep=1'), 'must preserve unrelated params')
+  } finally {
+    restoreGlobal('window', savedWindow)
+    restoreGlobal('location', savedLocation)
+    restoreGlobal('history', savedHistory)
+  }
+
+  const ref = (value) => ({ value })
+  const computed = (getter) => ({
+    get value() {
+      return getter()
+    },
+  })
+  const logsMod = loadTs('src/assembly/logs.ts', {
+    '@/composables/use-storage': { useStorage: (_k, init) => ref(init) },
+    '@/constant': {
+      LOG_LEVEL: {
+        Trace: 'trace',
+        Debug: 'debug',
+        Info: 'info',
+        Warning: 'warning',
+        Error: 'error',
+        Silent: 'silent',
+      },
+    },
+    '@/store/settings': { logRetentionLimit: ref(100), sourceIPLabelList: ref([]) },
+    '@/store/setup': { activeBackend: ref(null) },
+    dayjs: () => ({ format: () => '00:00:00' }),
+    lodash: { escapeRegExp: (s) => s, throttle: (fn) => Object.assign(fn, { cancel() {} }) },
+    vue: { computed, ref, shallowRef: ref, watch: () => {} },
+    './config': { configs: ref({}) },
+    './backend': { can: () => true, core: ref('singbox'), Core: { Unknown: 'unknown' } },
+    './driver': { driver: () => ({ logs: { subscribe: () => ({ close() {} }) } }) },
+  })
+
+  assert.equal(logsMod.applyUrlLogLevel('warn'), true)
+  assert.equal(logsMod.logLevel.value, 'warning')
+  for (const lvl of ['debug', 'info', 'warning', 'error', 'trace']) {
+    assert.equal(logsMod.applyUrlLogLevel(lvl), true)
+    assert.equal(logsMod.logLevel.value, lvl)
+  }
+  assert.equal(logsMod.applyUrlLogLevel('silent'), false)
+  assert.equal(logsMod.logLevel.value, 'trace')
+  assert.equal(logsMod.applyUrlLogLevel('invalid'), false)
+  assert.equal(logsMod.logLevel.value, 'trace')
 })

@@ -6,8 +6,8 @@ import type { Log, LogWithSeq } from '@/types'
 import dayjs from 'dayjs'
 import { escapeRegExp, throttle } from 'lodash'
 import { computed, ref, shallowRef, watch } from 'vue'
-import { configs } from './config'
 import { can, core, Core } from './backend'
+import { configs } from './config'
 import { driver } from './driver'
 
 const SINGBOX_LOG_PREFIX_RE = /^\[\d+\s+[\d.]+(?:ns|us|µs|ms|s|m|h)+\]\s*/
@@ -26,13 +26,27 @@ export const extractLogType = (payload: string): string => {
   return firstToken.replace(/:$/, '')
 }
 
-const normalizeLogLevel = (level?: string): LOG_LEVEL | undefined => {
+export const normalizeLogLevel = (level?: string): LOG_LEVEL | undefined => {
   if (!level) return undefined
   const lower = level.trim().toLowerCase()
   const mapped = lower === 'warn' ? LOG_LEVEL.Warning : lower
-  return Object.values(LOG_LEVEL).includes(mapped as LOG_LEVEL)
-    ? (mapped as LOG_LEVEL)
-    : undefined
+  return Object.values(LOG_LEVEL).includes(mapped as LOG_LEVEL) ? (mapped as LOG_LEVEL) : undefined
+}
+
+const URL_LOG_LEVELS: readonly LOG_LEVEL[] = [
+  LOG_LEVEL.Trace,
+  LOG_LEVEL.Debug,
+  LOG_LEVEL.Info,
+  LOG_LEVEL.Warning,
+  LOG_LEVEL.Error,
+]
+
+export const applyUrlLogLevel = (level?: string): boolean => {
+  const normalized = normalizeLogLevel(level)
+  if (!normalized || !URL_LOG_LEVELS.includes(normalized)) return false
+  logLevel.value = normalized
+  if (cancel) initLogs()
+  return true
 }
 
 export const logs = shallowRef<LogWithSeq[]>([])

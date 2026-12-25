@@ -1,5 +1,9 @@
-import { getBackendFromUrl } from '@/helper/utils'
+import { applyUrlLogLevel } from '@/assembly/logs'
+import { consumeLogLevelFromUrl, getBackendFromUrl } from '@/helper/utils'
 import { backendList, setActiveBackend } from './setup'
+
+const urlLogLevel = consumeLogLevelFromUrl()
+if (urlLogLevel) applyUrlLogLevel(urlLogLevel)
 
 let pending = getBackendFromUrl()
 if (pending) {

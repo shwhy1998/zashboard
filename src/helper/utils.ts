@@ -185,6 +185,22 @@ const getBackendFromQuery = (
   disableTunMode: query.get('disableTunMode') === '1' || query.get('disableTunMode') === 'tun',
 })
 
+export const consumeLogLevelFromUrl = (): string => {
+  const query = getUrlQuery()
+  const raw = query.get('logLevel')?.trim() || ''
+
+  if (!raw) return ''
+
+  const url = new URL(location.href)
+  const [route, params] = url.hash.split('?')
+  const hash = new URLSearchParams(params)
+  hash.delete('logLevel')
+  url.searchParams.delete('logLevel')
+  url.hash = route + (hash.size ? '?' + hash : '')
+  history.replaceState(history.state, '', url)
+  return raw
+}
+
 export const getBackendFromUrl = () => {
   const query = getUrlQuery()
 
@@ -202,6 +218,9 @@ export const getBackendFromUrl = () => {
     'type',
     'secondaryPath',
     'protocol',
+    'http',
+    'https',
+    'logLevel',
     'label',
     'disableUpgradeCore',
     'disableTunMode',
